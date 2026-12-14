@@ -1,7 +1,7 @@
 import { RpcStub } from "capnweb";
 import type { BoundHookInfo, ChatReadState, ChatTimelineHead, OutputsSubscriber, OwnBlueprintsSubscriber, UnreadStateScope, UnreadStateSubscriber, UserPreferences, UserPreferencesSubscriber, UserPreferencesUpdate, UserUnreadState, UnreadThread, UserUnreadSummary, WorkpieceId, WorkspaceHooks, WorkspaceHooksSubscriber, WorkspaceSummary, WorkspaceSummarySubscriber, WorkspaceUnreadSummary, WorkspacesSubscriber } from "@gadgets/workshop-shared/api";
 import type { WorkspaceListing } from "./workspace-listing.js";
-import { ADMIN_ACCESS_ERROR_CODES, ADMIN_GRANT_LIFETIME_SECONDS, FEEDBACK_REPORT_ERROR_CODES, MAX_PREFERENCES_SIZE, RECENT_THREADS_LIMIT, blueprintScreenshotUrl, createAdminAccessError, createFeedbackReportError, type AdminAccessGrant, type AdminUserView } from "@gadgets/workshop-shared/api";
+import { ADMIN_ACCESS_ERROR_CODES, ADMIN_GRANT_LIFETIME_SECONDS, FEEDBACK_REPORT_ERROR_CODES, MAX_AGENT_INSTRUCTIONS_LENGTH, MAX_PREFERENCES_SIZE, RECENT_THREADS_LIMIT, blueprintScreenshotUrl, createAdminAccessError, createFeedbackReportError, type AdminAccessGrant, type AdminUserView } from "@gadgets/workshop-shared/api";
 import { WorkspaceMetadataWithTimestamps, AiChatAuthorInfo, AiModelConfig, RedactedAiModelConfig, ModelKind, modelKind, CollaboratorRole, ConnectedAccountsSubscriber, ConnectedAccountsFilter, GatekeeperVendorFilter, BlueprintMetadata, BlueprintLibrarySummary, BlueprintSource, BlueprintUserSummary, BLUEPRINT_SCREENSHOT_R2_PREFIX, GatekeeperVendorInfo, OutputSummary, ListOutputsResult, AUTH_ERROR_CODES, createAuthError, ConnectFlowStart, validateCommitEmail, NotificationSubscriber, NotificationMute, UserNotification, type DeviceSessionHandoffStart, type WebPushSubscription } from '@gadgets/workshop-shared/api';
 import { ActionDescription, Gatekeeper, GatekeeperUser, GatekeeperUserVerifier, GatekeeperVendor, AccountDescription, VendorDescription, GatekeeperConnectCallback, ConnectHandoff, SupportedResource, ResourceConfiguratorFrame, AppUiContext, GatekeeperUiFrame, GatekeeperUserSelection, GatekeeperUserSelectionExchange, RedeemedGatekeeperUserSelection, getResourceTypeId, findResourceType } from "@gadgets/workshop-shared/gatekeeper";
 import { shouldAutoProvisionAccount, ambientGatekeeperMode } from "./provisioning-policy.js";
@@ -2280,6 +2280,20 @@ export class UserDurableObject extends DurableObject<Cloudflare.Env> {
 
   async subscribeToPreferences(subscriber: RpcStub<UserPreferencesSubscriber>): Promise<RpcStub<{}>> {
     return this.#preferenceSubscribers.add(subscriber, listener => listener.updated(this.storage.preferences.get()));
+  }
+
+  /** See `AuthenticatedApi.getAgentInstructions()`. Also read by each agent turn this user starts. */
+  getAgentInstructions(): string {
+    return this.storage.agentInstructions.get();
+  }
+
+  /** See `AuthenticatedApi.setAgentInstructions()`. */
+  setAgentInstructions(instructions: string): void {
+    if (instructions.length > MAX_AGENT_INSTRUCTIONS_LENGTH) {
+      throw new Error(
+          `Agent instructions may take at most ${MAX_AGENT_INSTRUCTIONS_LENGTH} characters.`);
+    }
+    this.storage.agentInstructions.put(instructions.trim() === "" ? "" : instructions);
   }
 
   #readOutputs(records: Iterable<WorkspaceOutputEntry & {workspaceId: string}> = this.storage.outputs.list()): OutputSummary[] {

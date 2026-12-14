@@ -13104,6 +13104,21 @@ class OverseerImpl implements AgentHooks {
     }
   }
 
+  async getUserInstructions(chatId: number): Promise<string> {
+    // The turn's initiator, recorded before the turn starts (see startAgent).
+    let userId = this.storage.activeAgents.get(chatId)?.initiatorUserId;
+    if (userId === undefined) return "";
+    try {
+      let user = this.wrapUserDo(this.users.get(this.users.idFromString(userId)));
+      return await retryOnDoReset(() => user.getAgentInstructions(), this.logger);
+    } catch (err) {
+      this.logger.warn("failed to read user instructions", {
+        event: "user.instructions.read.failed", chatId, error: err,
+      });
+      return "";
+    }
+  }
+
   getPromptCacheSalt(): string {
     let salt = this.storage.promptCacheSalt.get();
     if (salt === undefined) {

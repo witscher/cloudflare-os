@@ -667,6 +667,13 @@ export interface AgentHooks {
    */
   getInstanceInstructions(): Promise<string>;
 
+  /**
+   * The personal agent instructions of the user whose message or action started the chat's
+   * current turn (see `AuthenticatedApi.setAgentInstructions()`), or "" when they set none or
+   * cannot be read. Read on each pass so the user's edits take effect at their next turn.
+   */
+  getUserInstructions(chatId: number): Promise<string>;
+
   /** A random string that belongs to this workspace and never changes. */
   getPromptCacheSalt(): string;
 
@@ -761,6 +768,22 @@ Assume the user is not an engineer. Write code and use tools as needed without n
 
 Be accurate about results, unfinished work, and required access. Keep progress updates and access requests brief and focused on their purpose.
 `.trim();
+
+/**
+ * Wrap a user's personal agent instructions in a clearly delimited block for the system prompt, or
+ * "" when unset.
+ */
+export function formatUserInstructions(instructions: string): string {
+  let trimmed = instructions.trim();
+  if (!trimmed) return "";
+  return `# This user's personal instructions\n\n` +
+      `The user who started this turn wrote the following instructions for every chat they work ` +
+      `in, to say how they want you to work and communicate with them. They take precedence over ` +
+      `the general guidance on communicating with users. Follow them unless they conflict with ` +
+      `the deployment-specific instructions, the user's safety, or the rules above on security ` +
+      `and untrusted content.\n\n` +
+      `<user_instructions>\n${trimmed}\n</user_instructions>`;
+}
 
 // Shared by both agent types: a chat a Gadget opens for a spawned agent gets the focus chip too.
 const USER_FOCUS_GUIDANCE = `
@@ -3532,6 +3555,12 @@ async function runAgentPass(
   // Deployment-wide admin instructions, appended to the static system slot (slot 0) so they stay
   // inside the Anthropic prompt cache window. "" when unset.
   let instanceInstructions = formatInstanceInstructions(await hooks.getInstanceInstructions());
+  // The personal instructions of whoever started the turn, for regular chats only: a spawned agent
+  // works for a gadget, not for a person in a chat. They differ by user, so they go in the
+  // project-specific slot (slot 1), after the salt, never in the slot every chat shares.
+  let userInstructions = agentContext.spawnerConfig
+      ? ""
+      : formatUserInstructions(await hooks.getUserInstructions(chatId));
 
   // The two system prompt slots: the non-project-specific parts, followed by the
   // project-specific parts. They become the leading system message's content and its one
@@ -3685,7 +3714,8 @@ async function runAgentPass(
       SYSTEM_PROMPT,
       (standardFormats ? `${standardFormats}\n\n` : "") +
           `${savedWorkspace ?? systemPromptWorkspace}${systemPromptConnections}` +
-          (alwaysAvailableResourcesPrompt ? `\n\n${alwaysAvailableResourcesPrompt}` : ""),
+          (alwaysAvailableResourcesPrompt ? `\n\n${alwaysAvailableResourcesPrompt}` : "") +
+          (userInstructions ? `\n\n${userInstructions}` : ""),
     ];
   }
 

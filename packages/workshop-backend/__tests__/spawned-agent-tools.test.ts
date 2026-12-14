@@ -116,6 +116,17 @@ describe("spawned agent tools", () => {
     ]]);
   }));
 
+  it("follows no user's personal instructions: it works for a gadget, not a person in a chat",
+      () => withImpl(async impl => {
+    let reads = 0;
+    impl.getUserInstructions = async () => { reads++; return "Answer in German."; };
+    let chatId = await spawnChat(impl, { displayName: "Spawner", modelId: "m", env: {} });
+
+    await runScriptedTurn(impl, chatId, [fauxAssistantMessage(fauxText("Done."))]);
+
+    expect(reads).toBe(0);
+  }));
+
   it("refuses writes to a gadget and allows them to a worktree it creates",
       () => withImpl(async impl => {
     seedGadget(impl);

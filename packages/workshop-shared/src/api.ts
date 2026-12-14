@@ -530,6 +530,12 @@ export type UserPreferences = Record<string, string>;
  */
 export type UserPreferencesUpdate = Record<string, string | null>;
 
+/**
+ * The most UTF-16 code units the user's personal agent instructions may take (see
+ * `AuthenticatedApi.setAgentInstructions()`).
+ */
+export const MAX_AGENT_INSTRUCTIONS_LENGTH = 16 * 1024;
+
 /** Callback used by `AuthenticatedApi.subscribeToPreferences()`. */
 export interface UserPreferencesSubscriber extends RpcTarget {
   /** Replace yours with these. Called once right after subscribing, and after every change. */
@@ -1416,6 +1422,23 @@ export interface AuthenticatedApi extends RpcTarget {
    * Dispose of the returned stub to unsubscribe. If the connection drops, subscribe again.
    */
   subscribeToPreferences(subscriber: RpcStub<UserPreferencesSubscriber>): Promise<RpcStub<{}>>;
+
+  /**
+   * The user's personal agent instructions, as last set with `setAgentInstructions()`, or "" when
+   * none are set.
+   */
+  getAgentInstructions(): Promise<string>;
+
+  /**
+   * Replace the user's personal agent instructions: free text, typically Markdown, telling the
+   * agent how this user wants it to work and communicate with them. Each agent turn that this
+   * user starts in a chat (not in an agent run a gadget spawned) reads them afresh and adds them
+   * to the system prompt, after the deployment's instructions, which take precedence. In a shared
+   * workspace they apply to the turns this user starts, not to the turns of others in the same
+   * chat. "" (or only whitespace) removes them. Throws, changing nothing, if `instructions` is
+   * longer than MAX_AGENT_INSTRUCTIONS_LENGTH.
+   */
+  setAgentInstructions(instructions: string): Promise<void>;
 
   /**
    * The deployment's standard output formats, the built-in blueprints this instance ships with and

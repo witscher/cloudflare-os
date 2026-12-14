@@ -375,6 +375,10 @@ export function makeUserStorage(storage: DurableObjectStorage) {
       // What the user last chose in the app (see AuthenticatedApi.subscribeToPreferences()).
       preferences: <UserPreferences>{},
 
+      // The user's personal agent instructions (see AuthenticatedApi.setAgentInstructions()); ""
+      // when none are set.
+      agentInstructions: "",
+
       // Per-user free-tier daily LLM-call counter (only used when ENABLE_CLOUDFLARE_LIMITS is on).
       // Stores the current UTC day and the calls made that day; a stale `day` implicitly resets the
       // count. Folds the former standalone RateLimitDO into the user object.

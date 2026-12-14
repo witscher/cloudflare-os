@@ -260,6 +260,14 @@ class AuthenticatedApiImpl extends RpcTarget implements AuthenticatedApi {
     return this.#user.subscribeToPreferences(subscriber);
   }
 
+  getAgentInstructions(): Promise<string> {
+    return retryOnDoReset(() => this.#user.getAgentInstructions());
+  }
+
+  setAgentInstructions(instructions: string): Promise<void> {
+    return retryOnDoReset(() => this.#user.setAgentInstructions(instructions));
+  }
+
   subscribeToUnreadState(scope: UnreadStateScope,
       subscriber: RpcStub<UnreadStateSubscriber>): Promise<RpcStub<{}>> {
     return this.#user.subscribeToUnreadState(scope, subscriber);
