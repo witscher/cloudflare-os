@@ -9,6 +9,7 @@ import { useAvatar, invalidateAvatarCache } from './useAvatar'
 import { compressAvatar, avatarBlobUrl } from './avatarUtils'
 import UsageSettings from './components/billing/UsageSettings'
 import { NotificationSettings } from './features/notifications/NotificationSettings'
+import { AgentInstructionsSettings } from './features/agent-instructions/AgentInstructionsSettings'
 import { useDocumentTitle } from './useDocumentTitle'
 import { isImeComposing } from './keyboardEvent'
 
@@ -360,7 +361,7 @@ export default function SettingsPage() {
       <header className="px-1 pb-2 pt-6 sm:pt-10">
         <h1 className="text-2xl font-semibold tracking-tight text-kumo-default">Profile</h1>
         <p className="mt-1 text-[13px] leading-[18px] tracking-[-0.25px] text-kumo-subtle">
-          Manage your account details, avatar, and security.
+          Manage your account details, avatar, agent instructions, and security.
         </p>
       </header>
 
@@ -489,6 +490,8 @@ export default function SettingsPage() {
             </div>
           </div>
         </section>
+
+        <AgentInstructionsSettings />
 
         <NotificationSettings />
 
